@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CGAMS - Mentorship System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .main-content {
+            min-height: calc(100vh - 80px);
+        }
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1),
+                        0 2px 4px -2px rgba(0,0,0,0.06);
+        }
+    </style>
+</head>
+
+<body class="text-gray-800">
+
+<script>
+tailwind.config = {
+    theme: {
+        extend: {
+            colors: {
+                'primary-blue': '#1e3a8a',
+                'secondary-teal': '#14b8a6',
+                'accent-yellow': '#facc15',
+            }
+        }
+    }
+}
+</script>
+
+<header class="bg-white card-shadow sticky top-0 z-10">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+        <h1 class="text-2xl font-bold text-primary-blue">CGAMS</h1>
+        <nav class="space-x-6">
+            <button onclick="navigate('dashboard')">Dashboard</button>
+            <button onclick="navigate('search')">Find Mentor</button>
+            <button onclick="navigate('goals')">Goals</button>
+        </nav>
+    </div>
+</header>
+
+<main id="app-container" class="main-content max-w-7xl mx-auto p-6"></main>
+
+<script>
+/* ================= MOCK DATA (UNCHANGED) ================= */
+
+const mockData = {
+    student: {
+        name: "Alex Johnson",
+        nextSession: "Oct 30, 2025 (4:00 PM)",
+        nextMentor: "Dr. Evelyn Reed"
+    },
+    mentors: [], // NOT USED ANYMORE
+    goals: [
+        {
+            title: "Master Spring Boot Fundamentals",
+            progress: 75,
+            mentor: "Dr. Evelyn Reed"
+        },
+        {
+            title: "Pass CFA Level I Exam",
+            progress: 20,
+            mentor: "Marcus Chen"
+        }
+    ]
+};
+
+/* ================= BACKEND DATA ================= */
+
+let backendMentors = [];
+
+let currentPage = "dashboard";
+
+/* ================= NAVIGATION ================= */
+
+function navigate(page) {
+    currentPage = page;
+    renderApp();
+}
+
+/* ================= FETCH FROM BACKEND ================= */
+
+async function loadMentorsFromBackend() {
+    try {
+        const res = await fetch("http://localhost:8080/api/mentors");
+        const data = await res.json();
+
+        backendMentors = data.map(m => ({
+            id: m.id,
+            name: m.user.name,
+            industry: m.industry,
+            company: m.company,
+            rating: m.rating
+        }));
+
+        renderApp();
+    } catch (err) {
+        console.error("Backend error:", err);
+    }
+}
+
+/* ================= RENDER APP ================= */
+
+function renderApp() {
+    const container = document.getElementById("app-container");
+    container.innerHTML = "";
+
+    if (currentPage === "dashboard") container.innerHTML = renderDashboard();
+    if (currentPage === "search") container.innerHTML = renderMentorSearch();
+    if (currentPage === "goals") container.innerHTML = renderGoals();
+
+    lucide.createIcons();
+}
+
+/* ================= DASHBOARD (UNCHANGED) ================= */
+
+function renderDashboard() {
+    return `
+        <h2 class="text-4xl font-bold mb-8">
+            Welcome Back, ${mockData.student.name}!
+        </h2>
+    `;
+}
+
+/* ================= FIND MENTOR (CONNECTED) ================= */
+
+function renderMentorSearch() {
+    return `
+        <h2 class="text-3xl font-bold text-secondary-teal mb-8">
+            Find Your Perfect Mentor
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            ${backendMentors.map(m => `
+                <div class="bg-white p-6 rounded-xl card-shadow border-l-4 border-secondary-teal">
+                    <h3 class="text-xl font-semibold">${m.name}</h3>
+                    <p class="text-primary-blue">${m.industry} Expert</p>
+                    <p>Company: ${m.company}</p>
+                    <p class="mt-2">⭐ ${m.rating}</p>
+                    <button class="mt-4 w-full bg-secondary-teal text-white py-2 rounded-lg">
+                        Request Session
+                    </button>
+                </div>
+            `).join("")}
+        </div>
+    `;
+}
+
+/* ================= GOALS (UNCHANGED) ================= */
+
+function renderGoals() {
+    return `
+        <h2 class="text-3xl font-bold text-accent-yellow mb-8">
+            My Career Growth Tracker
+        </h2>
+
+        ${mockData.goals.map(g => `
+            <div class="bg-white p-6 mb-6 rounded-xl card-shadow border-l-4 border-secondary-teal">
+                <h3 class="text-xl font-semibold">${g.title}</h3>
+                <p>Mentor: ${g.mentor}</p>
+                <div class="bg-gray-200 rounded-full h-3 mt-4">
+                    <div class="bg-secondary-teal h-3 rounded-full" style="width:${g.progress}%"></div>
+                </div>
+                <p class="text-right mt-2">${g.progress}%</p>
+            </div>
+        `).join("")}
+    `;
+}
+
+/* ================= LOAD ================= */
+
+window.onload = () => {
+    renderApp();
+    loadMentorsFromBackend();
+};
+</script>
+
+</body>
+</html>
